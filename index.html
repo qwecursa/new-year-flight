@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070f29">
+<title>До Нового года • Ночной полёт</title>
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body data-lights="0">
+<div id="snow" aria-hidden="true"></div>
+<main>
+<section class="hero" aria-labelledby="heading">
+  <aside class="snow-settings" aria-label="Настройки снега">
+    <div class="snow-settings-head">
+      <span class="snow-settings-title"><span aria-hidden="true"></span> Снег</span>
+      <button id="snow-pause" type="button" aria-controls="snow" aria-pressed="false">Пауза</button>
+    </div>
+    <div class="snow-settings-label">
+      <label for="snow-intensity"></label>
+      <output id="snow-value" for="snow-intensity">65%</output>
+    </div>
+    <input id="snow-intensity" type="range" min="0" max="100" step="1" value="65" aria-valuetext="65%">
+  </aside>
+  <div class="moon" aria-hidden="true"></div>
+  <div class="skyline back" aria-hidden="true"></div><div class="skyline front" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <p class="kicker">Ночь перед Новым годом</p>
+    <h1 id="heading">До Нового года осталось</h1>
+    <div class="timer" role="timer" aria-label="Обратный отсчёт">
+      <div><strong id="days">00</strong><span>дни</span></div>
+      <div><strong id="hours">00</strong><span>часы</span></div>
+      <div><strong id="minutes">00</strong><span>минуты</span></div>
+      <div><strong id="seconds">00</strong><span>секунды</span></div>
+    </div>
+    <p id="timer-note" class="timer-note">До полуночи по времени твоего устройства</p>
+    <div class="tree-wrap">
+      <svg class="tree" viewBox="0 0 340 350" aria-hidden="true">
+        <defs>
+          <linearGradient id="pine" x2="1" y2="1"><stop stop-color="#317f78"/><stop offset="1" stop-color="#123c43"/></linearGradient>
+          <linearGradient id="snowcap" x2="0" y2="1"><stop stop-color="#f3fbff"/><stop offset="1" stop-color="#a8d7e6"/></linearGradient>
+          <radialGradient id="halo"><stop stop-color="#ffce76" stop-opacity=".75"/><stop offset="1" stop-color="#ffce76" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="169" cy="324" rx="132" ry="15" fill="#c6def2" opacity=".34"/>
+        <ellipse cx="169" cy="328" rx="110" ry="11" fill="#dfedfc" opacity=".34"/>
+        <path d="M152 258h37l7 52c-12 8-38 8-49 0z" fill="#90604b"/>
+        <path d="M170 58c-21 44-37 60-66 87l25 2c-20 27-44 42-71 66l42 3c-20 22-49 39-77 64 58 26 236 28 294 0-28-25-57-42-77-64l42-3c-27-24-51-39-71-66l25-2c-29-27-45-43-66-87z" fill="url(#pine)"/>
+        <path d="M170 58q-20 54-66 87 28 20 66 3 38 17 66-3-46-33-66-87zM129 154q-30 34-71 59 42 17 75 4 25-13 47 0 45 21 102-4-42-25-71-59-30 14-48 5-18 10-34-5zM100 222q-37 35-77 58 37 15 83 11 28-2 57-3 53 7 82 4 40-3 72-12-53-30-77-58-40 16-73 7-35 5-67-7z" fill="url(#snowcap)" opacity=".85"/>
+        <path d="M111 132Q171 161 229 138M76 191Q161 245 264 201M45 254q118 66 248 7" fill="none" stroke="#1b544d" stroke-width="3"/>
+        <g class="bulbs"><circle cx="124" cy="138" r="5"/><circle cx="146" cy="145" r="4"/><circle cx="171" cy="149" r="5"/><circle cx="197" cy="147" r="4"/><circle cx="219" cy="141" r="5"/><circle cx="91" cy="200" r="5"/><circle cx="116" cy="210" r="5"/><circle cx="145" cy="217" r="5"/><circle cx="176" cy="220" r="5"/><circle cx="207" cy="217" r="5"/><circle cx="237" cy="210" r="5"/><circle cx="251" cy="205" r="4"/><circle cx="61" cy="263" r="5"/><circle cx="90" cy="273" r="5"/><circle cx="121" cy="281" r="5"/><circle cx="155" cy="285" r="5"/><circle cx="189" cy="285" r="5"/><circle cx="224" cy="280" r="5"/><circle cx="258" cy="272" r="5"/><circle cx="281" cy="265" r="5"/></g>
+        <circle class="tree-halo" cx="170" cy="53" r="46" fill="url(#halo)"/>
+        <path d="M170 28l7 16 17 2-13 12 3 17-14-8-14 8 3-17-13-12 17-2z" fill="#ffdb88" stroke="#fff1ba" stroke-width="2"/>
+        <g transform="translate(88 299)"><rect width="43" height="27" rx="4" fill="#b84c68"/><path d="M21 0v27M0 10h43" stroke="#ffd681" stroke-width="4"/></g>
+        <g transform="translate(219 303)"><rect width="36" height="24" rx="4" fill="#617bc6"/><path d="M17 0v24M0 8h36" stroke="#e1edff" stroke-width="3"/></g>
+      </svg>
+    </div>
+    <div class="hero-controls">
+      <button id="lights" type="button">Включить гирлянду</button>
+    </div>
+    <p id="light-mode" class="mode" aria-live="polite">Гирлянда выключена</p>
+  </div>
+</section>
+<section class="game-section" aria-labelledby="game-title">
+  <div class="game-intro">
+    <div><p class="kicker">Новогодняя мини-игра</p><h2 id="game-title">Ночной полёт</h2></div>
+    <p id="game-help">Нажимай пробел или тапай по полю, чтобы взлетать. Пройди 10 рамок и коснись подарка у ёлки.</p>
+  </div>
+  <div class="game-frame">
+    <div class="game-bar"><span>Рамки</span><strong id="score">0 / 10</strong></div>
+    <canvas id="game" width="900" height="420" tabindex="0" aria-label="Игровое поле «Ночной полёт»" aria-describedby="game-help">Для игры нужен браузер с поддержкой Canvas.</canvas>
+    <div class="game-actions"><button type="button" id="fly">Начать игру</button><p id="game-status" aria-live="polite">Подарок ждёт у ёлки после десятой рамки.</p></div>
+  </div>
+  <section id="reward" class="reward" hidden aria-labelledby="reward-title">
+    <p class="kicker">Подарок получен • 10 из 10</p>
+    <h3 id="reward-title">С Новым годом!</h3>
+    <p>Пусть в новом году будет больше смелых идей, тёплых встреч и удачных попыток с первого раза.</p>
+    <p class="coupon">СНЕГ20 <span>−20% в магазине Деда Мороза</span></p>
+    <p class="fineprint">Шуточный промокод. В реальных магазинах не действует.</p>
+  </section>
+</section>
+</main>
+</body>
+</html>
