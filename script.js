@@ -241,3 +241,270 @@ document.addEventListener("keydown", event => {
 });
 resetGame();
 draw();
+
+// Зимняя площадка: открывается только один блок за раз.
+const winterButtons = ["build", "memory", "wish"];
+function winterPanel(name, toggle = true) {
+  const panel = byId(name + "-panel");
+  const open = !toggle || panel.hidden;
+  for (const id of winterButtons) {
+    const visible = id === name && open;
+    byId(id + "-panel").hidden = !visible;
+    byId("open-" + id).setAttribute("aria-expanded", String(visible));
+  }
+  byId("sky-star").setAttribute("aria-expanded", String(name === "wish" && open));
+}
+for (const name of winterButtons) {
+  byId("open-" + name).addEventListener("click", () => winterPanel(name));
+}
+function winterStore(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem("night-flight." + key);
+    if (value === null) localStorage.removeItem("night-flight." + key);
+    else localStorage.setItem("night-flight." + key, value);
+    return true;
+  } catch {
+    return value === undefined ? null : false;
+  }
+}
+
+// Снеговик: шесть деталей в случайных ячейках, 20 секунд на попытку.
+const buildIcons = ["⚪", "⚪", "⚪", "🥕", "🧣", "🎩"];
+const buildNames = ["Нижний снежный ком", "Средний снежный ком", "Голова", "Морковка и пуговицы", "Шарф", "Шляпа"];
+const buildParts = [...byId("snowman-art").querySelectorAll("[data-piece]")];
+const buildCells = [];
+let buildTarget = -1, buildCount = 0, buildStartTime = 0, buildInterval = 0, buildRunning = false;
+let buildBest = Number(winterStore("snowman-best")) || Infinity;
+const buildSeconds = value => (value / 1000).toFixed(1).replace(".", ",") + " с";
+for (let index = 0; index < 6; index++) {
+  const cell = document.createElement("button");
+  cell.type = "button";
+  cell.addEventListener("click", () => collectSnowman(index));
+  byId("build-grid").append(cell);
+  buildCells.push(cell);
+}
+function drawBuild() {
+  buildParts.forEach((part, index) => {
+    part.setAttribute("visibility", index < buildCount ? "visible" : "hidden");
+  });
+  buildCells.forEach((cell, index) => {
+    const target = buildRunning && index === buildTarget;
+    cell.classList.toggle("is-target", target);
+    cell.disabled = !buildRunning;
+    cell.textContent = target ? buildIcons[buildCount] : "·";
+    cell.setAttribute("aria-label", target ? buildNames[buildCount] : "Свободная ячейка " + (index + 1));
+  });
+}
+function nextBuildTarget() {
+  buildTarget = buildTarget < 0 ? Math.floor(Math.random() * 6) :
+    (buildTarget + 1 + Math.floor(Math.random() * 5)) % 6;
+}
+function stopBuild(success, elapsed) {
+  clearInterval(buildInterval);
+  buildRunning = false;
+  buildTarget = -1;
+  drawBuild();
+  if (success) {
+    const newBest = elapsed < buildBest;
+    if (newBest) {
+      buildBest = elapsed;
+      winterStore("snowman-best", String(buildBest));
+    }
+    byId("build-status").textContent = "Снеговик готов за " + buildSeconds(elapsed) + "! " +
+      (newBest ? "Новый рекорд." : "Рекорд: " + buildSeconds(buildBest) + ".");
+  } else {
+    byId("build-time").textContent = "0,0 с";
+    byId("build-status").textContent = "Время вышло. Деталей: " + buildCount + " из 6.";
+  }
+  byId("build-start").textContent = "Ещё раз";
+}
+function collectSnowman(index) {
+  if (!buildRunning) return;
+  const elapsed = performance.now() - buildStartTime;
+  if (elapsed >= 20000) return stopBuild(false, elapsed);
+  if (index !== buildTarget) return;
+  buildCount++;
+  if (buildCount === 6) return stopBuild(true, elapsed);
+  nextBuildTarget();
+  drawBuild();
+  byId("build-status").textContent = "Собрано: " + buildCount + " из 6.";
+}
+function drawBuildClock() {
+  const left = Math.max(0, 20000 - (performance.now() - buildStartTime));
+  byId("build-time").textContent = buildSeconds(left);
+  if (left === 0) stopBuild(false, 20000);
+}
+byId("build-start").addEventListener("click", () => {
+  clearInterval(buildInterval);
+  buildStartTime = performance.now();
+  buildRunning = true;
+  buildCount = 0;
+  nextBuildTarget();
+  drawBuild();
+  drawBuildClock();
+  byId("build-start").textContent = "Начать заново";
+  byId("build-status").textContent = "Лови первую деталь!";
+  buildInterval = setInterval(drawBuildClock, 80);
+});
+if (Number.isFinite(buildBest)) byId("build-status").textContent = "Твой рекорд: " + buildSeconds(buildBest) + ".";
+drawBuild();
+
+// Игра на память: шесть пар, закрываем несовпадения после паузы.
+const memoryIcons = [["🎁","Подарок"], ["🧤","Варежка"], ["🔔","Колокольчик"],
+  ["🍊","Мандарин"], ["❄️","Снежинка"], ["🦌","Олень"]];
+let memoryFirst, memoryLocked, memoryPairs, memoryTurns, memoryTimeout;
+function newMemory() {
+  clearTimeout(memoryTimeout);
+  memoryFirst = null;
+  memoryLocked = false;
+  memoryPairs = memoryTurns = 0;
+  byId("memory-moves").textContent = "Ходы: 0";
+  byId("memory-status").textContent = "Найдено: 0 из 6.";
+  const deck = [...memoryIcons, ...memoryIcons];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  const grid = byId("memory-grid");
+  grid.replaceChildren();
+  deck.forEach(([icon, label], index) => {
+    const card = document.createElement("button");
+    const closedLabel = "Карточка " + (index + 1) + ", закрыта";
+    card.type = "button";
+    function reveal(open) {
+      card.classList.toggle("is-open", open);
+      card.textContent = open ? icon : "✦";
+      card.setAttribute("aria-label", open ? label + ", карточка " + (index + 1) : closedLabel);
+    }
+    reveal(false);
+    card.addEventListener("click", () => {
+      if (memoryLocked || card.classList.contains("is-open") || card.classList.contains("is-match")) return;
+      reveal(true);
+      if (!memoryFirst) {
+        memoryFirst = {card, label, reveal};
+        return;
+      }
+      const first = memoryFirst;
+      memoryFirst = null;
+      memoryTurns++;
+      byId("memory-moves").textContent = "Ходы: " + memoryTurns;
+      if (first.label === label) {
+        for (const matched of [first.card, card]) {
+          matched.classList.add("is-match");
+          matched.setAttribute("aria-disabled", "true");
+          matched.setAttribute("aria-label", matched.getAttribute("aria-label") + ", пара найдена");
+        }
+        memoryPairs++;
+        byId("memory-status").textContent = memoryPairs === 6 ?
+          "Все пары найдены! Твой результат: " + memoryTurns + " ходов." :
+          "Найдено: " + memoryPairs + " из 6.";
+      } else {
+        memoryLocked = true;
+        memoryTimeout = setTimeout(() => {
+          first.reveal(false);
+          reveal(false);
+          memoryLocked = false;
+        }, 650);
+      }
+    });
+    grid.append(card);
+  });
+}
+newMemory();
+byId("memory-reset").addEventListener("click", newMemory);
+
+// Цветные вспышки в том месте, куда нажали.
+const winterHero = document.querySelector(".hero");
+const fireworksLayer = byId("fireworks");
+let lastFire = -Infinity, fireModeTimeout, fireLaunchTimers = [];
+function fireBurst(x, y, throttle = false) {
+  if (throttle && performance.now() - lastFire < 160) return;
+  lastFire = performance.now();
+  const colors = ["#ffd390", "#ff8fc8", "#a9c7ff", "#94f4d0", "#d9b8ff"];
+  const burst = document.createElement("span");
+  burst.className = "fire-burst";
+  burst.style.left = x + "px";
+  burst.style.top = y + "px";
+  const tint = Math.floor(Math.random() * colors.length);
+  for (let i = 0; i < 24; i++) {
+    const spark = document.createElement("i");
+    spark.className = "fire-spark";
+    const angle = i * Math.PI / 12;
+    const distance = 25 + Math.random() * 80;
+    spark.style.setProperty("--dx", Math.cos(angle) * distance + "px");
+    spark.style.setProperty("--dy", Math.sin(angle) * distance + "px");
+    spark.style.setProperty("--color", colors[(tint + (i % 3 === 0 ? 1 : 0)) % colors.length]);
+    burst.append(spark);
+  }
+  fireworksLayer.append(burst);
+  setTimeout(() => burst.remove(), 950);
+}
+byId("launch-fireworks").addEventListener("click", () => {
+  winterHero.classList.add("fireworks-active");
+  byId("fire-hint").hidden = false;
+  clearTimeout(fireModeTimeout);
+  fireModeTimeout = setTimeout(() => {
+    winterHero.classList.remove("fireworks-active");
+    byId("fire-hint").hidden = true;
+  }, 20000);
+  fireLaunchTimers.forEach(clearTimeout);
+  const w = winterHero.clientWidth;
+  const button = byId("launch-fireworks").getBoundingClientRect();
+  const hero = winterHero.getBoundingClientRect();
+  const viewportY = button.top > 180 ? button.top - 124 : button.bottom + 58;
+  const visibleY = Math.max(35, Math.min(winterHero.clientHeight - 55, viewportY - hero.top));
+  fireBurst(w * .25, visibleY);
+  fireLaunchTimers = [[.73, 220], [.49, 420]].map(([x, delay]) =>
+    setTimeout(() => fireBurst(w * x, visibleY + 36), delay));
+});
+winterHero.addEventListener("click", event => {
+  if (!winterHero.classList.contains("fireworks-active") ||
+      event.target.closest("button, input, label, .winter-panel, .snow-settings") || event.detail === 0) return;
+  const bounds = winterHero.getBoundingClientRect();
+  fireBurst(event.clientX - bounds.left, event.clientY - bounds.top, true);
+});
+
+// Желание остаётся в этом браузере; рендерится как текст, не HTML.
+let winterWish = winterStore("wish") || "";
+const skyStar = byId("sky-star");
+function drawWish() {
+  skyStar.hidden = !winterWish;
+  byId("wish-forget").hidden = !winterWish;
+  byId("saved-wish").hidden = !winterWish;
+  byId("saved-wish").textContent = winterWish;
+}
+drawWish();
+byId("wish-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const input = byId("wish-input");
+  const typed = input.value.trim();
+  if (!typed) {
+    byId("wish-status").textContent = "Сначала напиши желание.";
+    input.focus();
+    return;
+  }
+  winterWish = typed;
+  const saved = winterStore("wish", typed);
+  drawWish();
+  input.value = "";
+  byId("wish-status").textContent = saved ? "Звезда появилась вверху, рядом с таймером. Желание сохранено в этом браузере." :
+    "Звезда появилась в небе. Браузер не разрешил сохранять желание после закрытия.";
+  skyStar.classList.remove("star-arrive");
+  void skyStar.offsetWidth;
+  skyStar.classList.add("star-arrive");
+  const rect = skyStar.getBoundingClientRect();
+  const heroRect = winterHero.getBoundingClientRect();
+  fireBurst(rect.left + rect.width / 2 - heroRect.left, rect.top + rect.height / 2 - heroRect.top);
+});
+skyStar.addEventListener("click", () => {
+  winterPanel("wish", false);
+  byId("wish-title").setAttribute("tabindex", "-1");
+  byId("wish-title").focus();
+});
+byId("wish-forget").addEventListener("click", () => {
+  winterWish = "";
+  const removed = winterStore("wish", null);
+  drawWish();
+  byId("wish-status").textContent = removed ? "Звезда убрана." : "Звезда скрыта на этой странице.";
+  byId("wish-input").focus();
+});

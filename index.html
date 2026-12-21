@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#070f29">
+<meta name="theme-color" content="#080720">
 <title>До Нового года • Ночной полёт</title>
 <link rel="stylesheet" href="style.css">
 <script src="script.js" defer></script>
@@ -14,15 +14,17 @@
 <section class="hero" aria-labelledby="heading">
   <aside class="snow-settings" aria-label="Настройки снега">
     <div class="snow-settings-head">
-      <span class="snow-settings-title"><span aria-hidden="true"></span> Снег</span>
+      <span class="snow-settings-title"><span aria-hidden="true">❄</span> Снег</span>
       <button id="snow-pause" type="button" aria-controls="snow" aria-pressed="false">Пауза</button>
     </div>
     <div class="snow-settings-label">
-      <label for="snow-intensity"></label>
+      <label for="snow-intensity">Интенсивность</label>
       <output id="snow-value" for="snow-intensity">65%</output>
     </div>
     <input id="snow-intensity" type="range" min="0" max="100" step="1" value="65" aria-valuetext="65%">
   </aside>
+  <div id="fireworks" aria-hidden="true"></div>
+  <button type="button" id="sky-star" aria-label="Прочитать моё желание" aria-controls="wish-panel" aria-expanded="false" hidden>✦</button>
   <div class="moon" aria-hidden="true"></div>
   <div class="skyline back" aria-hidden="true"></div><div class="skyline front" aria-hidden="true"></div>
   <div class="hero-inner">
@@ -59,6 +61,56 @@
       <button id="lights" type="button">Включить гирлянду</button>
     </div>
     <p id="light-mode" class="mode" aria-live="polite">Гирлянда выключена</p>
+  <div class="winter-extras" aria-labelledby="extras-title">
+    <p class="kicker">Зимняя площадка</p>
+    <h2 id="extras-title">Пока часы идут</h2>
+    <div class="winter-menu" aria-label="Зимние развлечения">
+      <button id="open-build" type="button" aria-controls="build-panel" aria-expanded="false">⛄ Снеговик на время</button>
+      <button id="open-memory" type="button" aria-controls="memory-panel" aria-expanded="false">🧤 Найди пары</button>
+      <button id="launch-fireworks" type="button">🎆 Салют</button>
+      <button id="open-wish" type="button" aria-controls="wish-panel" aria-expanded="false">🌠 Звезда желания</button>
+    </div>
+    <p id="fire-hint" class="extra-hint" role="status" hidden>Нажми на свободное место в небе, чтобы запустить ещё один залп.</p>
+
+    <section class="winter-panel" id="build-panel" aria-labelledby="build-title" hidden>
+      <div class="winter-head"><h3 id="build-title">Собери снеговика</h3><span id="build-time" class="winter-chip" role="timer" aria-label="Осталось времени">20,0 с</span></div>
+      <p>За 20 секунд поймай 6 появляющихся деталей. Чем быстрее соберёшь, тем лучше рекорд.</p>
+      <div class="build-layout">
+        <svg id="snowman-art" viewBox="0 0 160 185" role="img" aria-label="Снеговик собирается по частям">
+          <ellipse cx="80" cy="170" rx="60" ry="9" fill="#7976ad" opacity=".34"/>
+          <g data-piece="0" visibility="hidden"><circle cx="80" cy="133" r="37" fill="#b9d1ef"/><circle cx="75" cy="129" r="32" fill="#eaf4ff"/></g>
+          <g data-piece="1" visibility="hidden"><circle cx="80" cy="90" r="28" fill="#b9d1ef"/><circle cx="76" cy="87" r="24" fill="#eaf4ff"/></g>
+          <g data-piece="2" visibility="hidden"><circle cx="80" cy="52" r="24" fill="#b9d1ef"/><circle cx="77" cy="49" r="21" fill="#f3f8ff"/></g>
+          <g data-piece="3" visibility="hidden" fill="#2c304f"><circle cx="72" cy="46" r="2.8"/><circle cx="87" cy="46" r="2.8"/><circle cx="80" cy="91" r="3"/><circle cx="80" cy="104" r="3"/><path d="M75 61q5 4 11-2" fill="none" stroke="#2c304f" stroke-width="2"/><path d="M79 51l17 3-17 4z" fill="#ed934b"/></g>
+          <g data-piece="4" visibility="hidden" fill="#d85776"><path d="M59 68q21 10 42 0l-2 12q-19 6-38 0z"/><path d="M88 77l13 0 3 28-13 3z"/></g>
+          <g data-piece="5" visibility="hidden"><path d="M58 31l6-20h33l6 20zM51 31h58v8H51z" fill="#403362"/><path d="M61 23h39l3 8H58z" fill="#d85776"/></g>
+        </svg>
+        <div class="build-grid" id="build-grid" role="group" aria-label="Лови детали снеговика"></div>
+      </div>
+      <p id="build-status" class="extra-status" role="status">Нажми «Старт», когда будешь готов.</p>
+      <button id="build-start" type="button">Старт</button>
+    </section>
+
+    <section class="winter-panel" id="memory-panel" aria-labelledby="memory-title" hidden>
+      <div class="winter-head"><h3 id="memory-title">Найди пары</h3><span id="memory-moves" class="winter-chip">Ходы: 0</span></div>
+      <p>Открывай по две карточки и запоминай, где спрятаны одинаковые значки. Всего 6 пар.</p>
+      <div class="memory-grid" id="memory-grid" role="group" aria-label="Карточки игры на память"></div>
+      <p id="memory-status" class="extra-status" role="status">Найдено: 0 из 6.</p>
+      <button id="memory-reset" type="button">Перемешать</button>
+    </section>
+
+    <section class="winter-panel" id="wish-panel" aria-labelledby="wish-title" hidden>
+      <div class="winter-head"><h3 id="wish-title">Загадай желание</h3></div>
+      <p>Запиши желание и отправь его в небо. Нажми на свою звезду, чтобы прочитать его снова.</p>
+      <p id="saved-wish" hidden></p>
+      <form id="wish-form">
+        <label for="wish-input">Твоё желание</label>
+        <input id="wish-input" type="text" maxlength="120" required placeholder="В новом году я хочу…" autocomplete="off">
+        <div class="wish-actions"><button type="submit">Отправить в небо</button><button type="button" id="wish-forget" hidden>Убрать звезду</button></div>
+      </form>
+      <p id="wish-status" class="extra-status" role="status">Желание не отправляется в интернет.</p>
+    </section>
+  </div>
   </div>
 </section>
 <section class="game-section" aria-labelledby="game-title">

@@ -71,3 +71,132 @@ canvas:focus-visible{outline-offset:-4px}
 #snow.is-paused .flake{animation-play-state:paused}
 @media(min-width:1050px){.hero-inner{padding-top:clamp(100px,9vw,135px)}}
 
+
+/* Ночной индиго: собственная адаптация дизайн-референса Midjourney. */
+:root{
+  --night:#080720;--text:#f8f6ff;--muted:#c5c6e1;--gold:#ffdfaa;
+  --stroke:#a7a5ed4d;--ice:#c0dcff;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+.hero{
+  min-height:0;
+  background:radial-gradient(ellipse at 50% 63%,#51398796,transparent 47%),
+    radial-gradient(ellipse at 77% 30%,#252650,transparent 45%),
+    linear-gradient(180deg,#0b0925 1%,#191537 61%,#080720);
+}
+.hero:before{
+  opacity:.75;
+  mask-image:linear-gradient(black,transparent 88%);
+}
+.hero-inner{padding:clamp(124px,11vw,158px) 0 clamp(40px,6vw,76px)}
+.kicker{color:var(--ice);font:500 clamp(.64rem,1.8vw,.78rem)/1.5 var(--mono);letter-spacing:.16em}
+h1,h2,h3{font-family:system-ui,sans-serif;letter-spacing:-.05em}
+h1{font-size:clamp(2rem,6.35vw,5.25rem);max-width:16ch;margin:auto;text-shadow:0 10px 50px #080720}
+.moon{
+  top:23%;right:clamp(6%,12vw,18%);width:clamp(46px,8vw,112px);
+  background:radial-gradient(circle at 35% 29%,#fff5dc,#e4cbff 68%,#9687c3);
+  box-shadow:0 0 80px #c79dff64;opacity:.8;
+}
+.skyline.back{height:39%;background:linear-gradient(160deg,#48416f,#211d46 70%)}
+.skyline.front{height:27%;background:linear-gradient(175deg,#292349,#080720 86%)}
+.timer{width:min(100%,660px);gap:clamp(5px,1.2vw,14px)}
+.timer div{
+  padding:clamp(8px,2vw,14px) 1px 11px;
+  border:1px solid var(--stroke);border-radius:clamp(9px,1.6vw,18px);
+  background:linear-gradient(160deg,#6a5a9c46,#15143a8c);
+  box-shadow:inset 0 1px #e7deff16;
+}
+.timer strong{font:500 clamp(1.35rem,5.4vw,3.8rem)/1.12 var(--mono);letter-spacing:-.08em}
+.timer span,.timer-note,.mode{color:#d2d3e9}
+.timer span{margin-top:5px;font:400 clamp(.60rem,2.4vw,.77rem)/1.2 var(--mono)}
+.timer-note,.mode{font:400 clamp(.68rem,2vw,.81rem)/1.5 var(--mono)}
+.tree-wrap{margin:8px auto -6px;width:min(66vw,315px);filter:drop-shadow(0 6px 21px #1e153f)}
+button{
+  border-radius:999px;border:1px solid var(--stroke);background:#29254a;color:var(--text);
+  transition:background-color .2s,border-color .2s;
+}
+button:hover{background:#39335f}
+#lights,#fly{
+  background:#372944;border-color:#ffc97c82;color:#ffe9c9;
+  box-shadow:inset 0 1px #fff2cc28,0 0 26px #e9a87421;padding-inline:20px;
+}
+#lights:hover,#fly:hover{background:#54405b}
+#lights:focus-visible,#fly:focus-visible{outline-color:var(--gold)}
+.snow-settings{background:#151331e8;border-color:var(--stroke);box-shadow:0 8px 26px #08072077}
+.snow-settings-label{color:var(--muted)}
+#snow-intensity{accent-color:#c4c0ff}
+.flake{box-shadow:0 0 4px #d5d9ff7d}
+.game-section{border-top:1px solid var(--stroke)}
+.game-frame{background:#171536;border-radius:20px}
+.game-bar,.game-actions{padding:12px clamp(12px,2.3vw,24px)}
+.game-bar{font:500 .84rem/1.4 var(--mono)}
+.game-bar strong{background:#292349;border:1px solid var(--stroke);border-radius:999px;padding:4px 10px}
+.reward{background:linear-gradient(140deg,#332548,#171331);border-radius:20px}
+@media(max-width:640px){
+  .hero-inner{padding-top:126px}
+  .moon{top:22%;right:5%;opacity:.45}
+}
+
+/* Локальные зимние игры и эффекты на главном экране */
+.winter-extras{position:relative;width:min(100%,760px);margin:clamp(29px,5vw,56px) auto 0}
+.winter-extras h2{font-size:clamp(1.75rem,4vw,2.85rem)}
+.winter-menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.winter-menu button{font-size:.87rem;background:#1a193dbf;min-width:0}
+.winter-menu button:hover,.winter-menu [aria-expanded="true"]{background:#494069;border-color:#c4c0ff}
+.extra-hint{margin:12px 0 0;color:var(--ice);font-size:.85rem}
+.winter-panel{
+ margin:14px auto 0;padding:clamp(14px,3vw,26px);max-width:560px;text-align:left;
+ border:1px solid var(--stroke);border-radius:20px;background:#171431f5;
+ box-shadow:0 12px 36px #08072080;
+}
+.winter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.winter-head h3{font-size:clamp(1.35rem,4vw,2rem)}
+.winter-panel p{margin:10px 0;color:var(--muted)}
+.winter-chip{border-radius:999px;background:#30274d;padding:5px 10px;color:var(--gold);font:500 .84rem var(--mono);white-space:nowrap}
+.build-layout{display:grid;grid-template-columns:1fr 1.65fr;gap:12px;align-items:center}
+#snowman-art{width:100%;max-height:160px}
+.build-grid,.memory-grid{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.memory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.build-grid button,.memory-grid button{
+ border-radius:12px;padding:3px;min-height:44px;min-width:0;font-size:clamp(1rem,4vw,1.58rem);
+}
+.build-grid button:not(.is-target){color:#aaa7d1}
+.build-grid .is-target{color:#fff;background:#4b406f;border-color:#c6bbff}
+.memory-grid button{aspect-ratio:1.55;color:#b9b6e2}
+.memory-grid .is-open{background:#463a65}
+.memory-grid .is-match{background:#23514f;border-color:#85cfba;color:#ebfff8}
+.winter-panel .extra-status{min-height:1.5em;color:#e0e2f5}
+#wish-form label{display:block;color:var(--ice);font-size:.85rem;margin:14px 0 5px}
+#wish-input{
+ width:100%;font:inherit;padding:10px 13px;border:1px solid var(--stroke);
+ border-radius:11px;background:#0f112c;color:var(--text)
+}
+#wish-input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wish-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#saved-wish{padding:9px 13px;border-left:2px solid #ffdfaa;background:#2c244a;white-space:pre-wrap;overflow-wrap:anywhere;color:#ffefcf}
+#sky-star{
+ position:absolute;z-index:4;right:8%;top:clamp(128px,16vw,215px);
+ width:48px;height:48px;padding:0;display:grid;place-items:center;
+ color:#fff1b7;border-color:#ffdc8a92;background:#211735e0;font-size:1.6rem;
+ box-shadow:0 0 22px #ffc66460;
+}
+#sky-star.star-arrive{animation:star-arrive .75s ease-out}
+@keyframes star-arrive{from{transform:translate(-80px,90px) scale(.3);opacity:.2}to{transform:none;opacity:1}}
+#fireworks{position:absolute;inset:0;z-index:3;pointer-events:none}
+.fire-burst{position:absolute;display:block;width:0;height:0}
+.fire-spark{position:absolute;display:block;width:5px;height:5px;border-radius:50%;background:var(--color);
+ box-shadow:0 0 10px var(--color);animation:fire-flight .9s ease-out forwards}
+@keyframes fire-flight{
+ 0%{transform:scale(.75);opacity:1}
+ 65%{opacity:.9}
+ 100%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}
+}
+.hero.fireworks-active{cursor:crosshair}
+.hero.fireworks-active .winter-panel{cursor:auto}
+@media(max-width:700px){.winter-menu{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){#sky-star{top:128px;right:8px;width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){
+ #sky-star.star-arrive{animation:none}
+ .fire-spark{animation:none;transform:translate(var(--dx),var(--dy));opacity:.85}
+}
+#sky-star{top:48px;left:max(14px,calc((100vw - 1120px)/2));right:auto}
