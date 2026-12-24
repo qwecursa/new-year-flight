@@ -1,136 +1,210 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080720">
-<title>До Нового года • Ночной полёт</title>
-<link rel="stylesheet" href="style.css">
-<script src="script.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061745">
+  <meta name="description" content="Сколько осталось до Нового года? Зажги ёлку, загадай желание и пролетай с лисёнком над заснеженной деревней.">
+  <title>Зимняя сказка — До Нового года осталось…</title>
+  <link rel="icon" href="assets/star.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+  <script src="games.js" defer></script>
+  <script src="tree.js" defer></script>
 </head>
-<body data-lights="0">
-<div id="snow" aria-hidden="true"></div>
-<main>
-<section class="hero" aria-labelledby="heading">
-  <aside class="snow-settings" aria-label="Настройки снега">
-    <div class="snow-settings-head">
-      <span class="snow-settings-title"><span aria-hidden="true">❄</span> Снег</span>
-      <button id="snow-pause" type="button" aria-controls="snow" aria-pressed="false">Пауза</button>
-    </div>
-    <div class="snow-settings-label">
-      <label for="snow-intensity">Интенсивность</label>
-      <output id="snow-value" for="snow-intensity">65%</output>
-    </div>
-    <input id="snow-intensity" type="range" min="0" max="100" step="1" value="65" aria-valuetext="65%">
-  </aside>
-  <div id="fireworks" aria-hidden="true"></div>
-  <button type="button" id="sky-star" aria-label="Прочитать моё желание" aria-controls="wish-panel" aria-expanded="false" hidden>✦</button>
-  <div class="moon" aria-hidden="true"></div>
-  <div class="skyline back" aria-hidden="true"></div><div class="skyline front" aria-hidden="true"></div>
-  <div class="hero-inner">
-    <p class="kicker">Ночь перед Новым годом</p>
-    <h1 id="heading">До Нового года осталось</h1>
-    <div class="timer" role="timer" aria-label="Обратный отсчёт">
-      <div><strong id="days">00</strong><span>дни</span></div>
-      <div><strong id="hours">00</strong><span>часы</span></div>
-      <div><strong id="minutes">00</strong><span>минуты</span></div>
-      <div><strong id="seconds">00</strong><span>секунды</span></div>
-    </div>
-    <p id="timer-note" class="timer-note">До полуночи по времени твоего устройства</p>
-    <div class="tree-wrap">
-      <svg class="tree" viewBox="0 0 340 350" aria-hidden="true">
-        <defs>
-          <linearGradient id="pine" x2="1" y2="1"><stop stop-color="#317f78"/><stop offset="1" stop-color="#123c43"/></linearGradient>
-          <linearGradient id="snowcap" x2="0" y2="1"><stop stop-color="#f3fbff"/><stop offset="1" stop-color="#a8d7e6"/></linearGradient>
-          <radialGradient id="halo"><stop stop-color="#ffce76" stop-opacity=".75"/><stop offset="1" stop-color="#ffce76" stop-opacity="0"/></radialGradient>
-        </defs>
-        <ellipse cx="169" cy="324" rx="132" ry="15" fill="#c6def2" opacity=".34"/>
-        <ellipse cx="169" cy="328" rx="110" ry="11" fill="#dfedfc" opacity=".34"/>
-        <path d="M152 258h37l7 52c-12 8-38 8-49 0z" fill="#90604b"/>
-        <path d="M170 58c-21 44-37 60-66 87l25 2c-20 27-44 42-71 66l42 3c-20 22-49 39-77 64 58 26 236 28 294 0-28-25-57-42-77-64l42-3c-27-24-51-39-71-66l25-2c-29-27-45-43-66-87z" fill="url(#pine)"/>
-        <path d="M170 58q-20 54-66 87 28 20 66 3 38 17 66-3-46-33-66-87zM129 154q-30 34-71 59 42 17 75 4 25-13 47 0 45 21 102-4-42-25-71-59-30 14-48 5-18 10-34-5zM100 222q-37 35-77 58 37 15 83 11 28-2 57-3 53 7 82 4 40-3 72-12-53-30-77-58-40 16-73 7-35 5-67-7z" fill="url(#snowcap)" opacity=".85"/>
-        <path d="M111 132Q171 161 229 138M76 191Q161 245 264 201M45 254q118 66 248 7" fill="none" stroke="#1b544d" stroke-width="3"/>
-        <g class="bulbs"><circle cx="124" cy="138" r="5"/><circle cx="146" cy="145" r="4"/><circle cx="171" cy="149" r="5"/><circle cx="197" cy="147" r="4"/><circle cx="219" cy="141" r="5"/><circle cx="91" cy="200" r="5"/><circle cx="116" cy="210" r="5"/><circle cx="145" cy="217" r="5"/><circle cx="176" cy="220" r="5"/><circle cx="207" cy="217" r="5"/><circle cx="237" cy="210" r="5"/><circle cx="251" cy="205" r="4"/><circle cx="61" cy="263" r="5"/><circle cx="90" cy="273" r="5"/><circle cx="121" cy="281" r="5"/><circle cx="155" cy="285" r="5"/><circle cx="189" cy="285" r="5"/><circle cx="224" cy="280" r="5"/><circle cx="258" cy="272" r="5"/><circle cx="281" cy="265" r="5"/></g>
-        <circle class="tree-halo" cx="170" cy="53" r="46" fill="url(#halo)"/>
-        <path d="M170 28l7 16 17 2-13 12 3 17-14-8-14 8 3-17-13-12 17-2z" fill="#ffdb88" stroke="#fff1ba" stroke-width="2"/>
-        <g transform="translate(88 299)"><rect width="43" height="27" rx="4" fill="#b84c68"/><path d="M21 0v27M0 10h43" stroke="#ffd681" stroke-width="4"/></g>
-        <g transform="translate(219 303)"><rect width="36" height="24" rx="4" fill="#617bc6"/><path d="M17 0v24M0 8h36" stroke="#e1edff" stroke-width="3"/></g>
-      </svg>
-    </div>
-    <div class="hero-controls">
-      <button id="lights" type="button">Включить гирлянду</button>
-    </div>
-    <p id="light-mode" class="mode" aria-live="polite">Гирлянда выключена</p>
-  <div class="winter-extras" aria-labelledby="extras-title">
-    <p class="kicker">Зимняя площадка</p>
-    <h2 id="extras-title">Пока часы идут</h2>
-    <div class="winter-menu" aria-label="Зимние развлечения">
-      <button id="open-build" type="button" aria-controls="build-panel" aria-expanded="false">⛄ Снеговик на время</button>
-      <button id="open-memory" type="button" aria-controls="memory-panel" aria-expanded="false">🧤 Найди пары</button>
-      <button id="launch-fireworks" type="button">🎆 Салют</button>
-      <button id="open-wish" type="button" aria-controls="wish-panel" aria-expanded="false">🌠 Звезда желания</button>
-    </div>
-    <p id="fire-hint" class="extra-hint" role="status" hidden>Нажми на свободное место в небе, чтобы запустить ещё один залп.</p>
+<body class="night-off">
+  
+  <button id="lamp" aria-pressed="false" aria-label="Включить свет" title="Включить свет">
+    <span class="light-halo"></span>
+    <svg viewBox="0 0 124 246" aria-hidden="true">
+      <defs>
+        <linearGradient id="brass">
+          <stop stop-color="#6f4219"/><stop offset=".15" stop-color="#e4ac59"/><stop offset=".3" stop-color="#ffe4a3"/><stop offset=".52" stop-color="#b48136"/><stop offset=".8" stop-color="#583010"/><stop offset="1" stop-color="#fbd488"/>
+        </linearGradient>
+        <radialGradient id="glass" cy=".59">
+          <stop stop-color="#ffd762" stop-opacity=".36"/><stop offset=".55" stop-color="#fbae44" stop-opacity=".04"/><stop offset=".87" stop-color="#ffe0a8" stop-opacity=".21"/><stop offset="1" stop-color="#e39633" stop-opacity=".47"/>
+        </radialGradient>
+        <radialGradient id="flame">
+          <stop stop-color="#fff"/><stop offset=".45" stop-color="#fffde1"/><stop offset="1" stop-color="#ffd269"/>
+        </radialGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+        <path id="wire" d="M37 183l10 23 10-28 9 28 11-27 9 19"/>
+      </defs>
+      <path d="M62-15v126" stroke="#573f23" stroke-width="5"/><path d="M61-15v120" stroke="#c89d60" stroke-width="1.7"/>
+      <path class="glass-bulb" d="M42 138C42 159 14 160 14 195a48 48 0 1 0 96 0c0-35-28-36-28-57Z" fill="url(#glass)" stroke="#ffdb8d" stroke-width="2"/>
+      <g fill="url(#brass)" stroke="#291400">
+        <rect x="54" y="95" width="16" height="19" rx="4"/>
+        <path d="M36 118q0-15 26-15t26 15v20H36Z"/>
+        <rect x="34" y="117" width="56" height="5" rx="2.5"/><rect x="34" y="125" width="56" height="5" rx="2.5"/><rect x="34" y="133" width="56" height="8" rx="3"/>
+      </g>
+      <path d="M55 141v16l-18 26m32-42v16l17 41" fill="none" stroke="#c39558" stroke-width="2"/>
+      <g fill="none" stroke-linejoin="round"><use href="#wire" stroke="#ff9d24" stroke-width="8" filter="url(#soft)"/><use href="#wire" stroke="#fff4b1" stroke-width="2.5"/></g>
+      <path d="M25 193q0-13 13-22m58 40-5 7" stroke="#fff4cb" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>
+    </svg>
+    <span class="lamp-tip">Включи свет</span>
+  </button>
 
-    <section class="winter-panel" id="build-panel" aria-labelledby="build-title" hidden>
-      <div class="winter-head"><h3 id="build-title">Собери снеговика</h3><span id="build-time" class="winter-chip" role="timer" aria-label="Осталось времени">20,0 с</span></div>
-      <p>За 20 секунд поймай 6 появляющихся деталей. Чем быстрее соберёшь, тем лучше рекорд.</p>
-      <div class="build-layout">
-        <svg id="snowman-art" viewBox="0 0 160 185" role="img" aria-label="Снеговик собирается по частям">
-          <ellipse cx="80" cy="170" rx="60" ry="9" fill="#7976ad" opacity=".34"/>
-          <g data-piece="0" visibility="hidden"><circle cx="80" cy="133" r="37" fill="#b9d1ef"/><circle cx="75" cy="129" r="32" fill="#eaf4ff"/></g>
-          <g data-piece="1" visibility="hidden"><circle cx="80" cy="90" r="28" fill="#b9d1ef"/><circle cx="76" cy="87" r="24" fill="#eaf4ff"/></g>
-          <g data-piece="2" visibility="hidden"><circle cx="80" cy="52" r="24" fill="#b9d1ef"/><circle cx="77" cy="49" r="21" fill="#f3f8ff"/></g>
-          <g data-piece="3" visibility="hidden" fill="#2c304f"><circle cx="72" cy="46" r="2.8"/><circle cx="87" cy="46" r="2.8"/><circle cx="80" cy="91" r="3"/><circle cx="80" cy="104" r="3"/><path d="M75 61q5 4 11-2" fill="none" stroke="#2c304f" stroke-width="2"/><path d="M79 51l17 3-17 4z" fill="#ed934b"/></g>
-          <g data-piece="4" visibility="hidden" fill="#d85776"><path d="M59 68q21 10 42 0l-2 12q-19 6-38 0z"/><path d="M88 77l13 0 3 28-13 3z"/></g>
-          <g data-piece="5" visibility="hidden"><path d="M58 31l6-20h33l6 20zM51 31h58v8H51z" fill="#403362"/><path d="M61 23h39l3 8H58z" fill="#d85776"/></g>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-snow" viewBox="0 0 24 24">
+      <path d="M12 1v22M2.47 6.5l19.06 11M2.47 17.5l19.06-11M9 3l3 3 3-3M9 21l3-3 3 3M2.8 10l4.1-1L5.8 5m12.4 14-1.1-4 4.1-1M2.8 14l4.1 1-1.1 4M18.2 5l-1.1 4 4.1 1"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.6" cy="17.8" rx="3.4" ry="2.6"/><ellipse cx="17.6" cy="15.8" rx="3.4" ry="2.6"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="i-small" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24">
+      <path d="M7.1 5.8h9.8c2.4 0 3.9 1.6 4.6 5l1 5.4c.5 3.1-1.9 4.4-3.9 2.4L16 16H8l-2.6 2.6c-2 2-4.4.7-3.9-2.4l1-5.4c.7-3.4 2.2-5 4.6-5Z"/>
+      <path d="M7.6 9v4m-2-2h4M15 12h.2M18 10h.2" stroke-width="2"/>
+    </symbol>
+    <symbol id="i-wish" viewBox="0 0 24 24">
+      <path d="M10 4q.8 7.3 8 8.5Q11 13.4 10 21q-1-7.5-8-8.5Q9.2 11.3 10 4ZM19 1v6m-3-3h6m-2 12v4m-2-2h4"/>
+    </symbol>
+    <symbol id="i-string" viewBox="0 0 26 24">
+      <path d="M1 4q12 11 24 0M5 7l-1 3m9 0v3m8-6 1 3"/>
+      <path d="M2 11q2-2 4 0 1 4-3 5-2-1-1-5Z" fill="#ff827e"/><path d="M11 14q2-2 4 0 1 5-2 6-3-1-2-6Z" fill="#ffdf81"/><path d="M20 11q2-2 4 0 1 4-1 5-4-1-3-5Z" fill="#69eec8"/>
+    </symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24">
+      <path d="M10 13q-4 0-5 4m5-7Q8 6 5 7m10 3q2-4 6-3m-7 6q4 0 5 4M12 8V5m0 9v7M2 12h2m16 0h2M6 3l1 1m10 0 1-1M3 19l-.5 1M21 19l.5 1M12 1v.5M8.8 17l-1 3m7.4-3 1 3"/>
+    </symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24">
+      <path d="M4 12v9h16v-9M2 7.5h20V12H2zM12 8v13M12 7c-.8-3-2-5-4-5-3.5 0-4 5 0 5h8c4 0 3.5-5 0-5-2 0-3.2 2-4 5Z"/>
+    </symbol>
+    <symbol id="i-diamond" viewBox="0 0 32 32"><path d="M16 0Q17 14 29 16Q17 18 16 32Q15 18 3 16Q15 14 16 0Z" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+
+  <main id="scene" inert>
+    <div class="art" id="art">
+      <picture>
+        <source media="(max-aspect-ratio: 11/10)" srcset="assets/portrait.webp">
+        <img id="forest" src="assets/winter.webp" alt="Лисёнок в красном шарфе смотрит на нарядную ёлку у заснеженной деревни" fetchpriority="high">
+      </picture>
+      <canvas id="lights" aria-hidden="true"></canvas>
+      <button id="drag-tree" aria-label="Вращать ёлку в 3D" title="Крути ёлку мышью или пальцем"></button>
+      <button id="tree-star" title="Репетиция полуночи" aria-label="Репетиция полуночи"></button>
+      <button id="gift-hotspot" title="Подарок под ёлкой" aria-label="Подарок под ёлкой"></button>
+    </div>
+    <div class="stars" aria-hidden="true"></div>
+    <canvas id="weather" aria-hidden="true"></canvas>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-linecap="round" stroke-width="1.5">
+            <path id="ray" d="M24 2v44M19.5 6l4.5 5 4.5-5M19.5 42l4.5-5 4.5 5M24 14l5.8 6.6M24 34l-5.8-6.6"/>
+            <use href="#ray" transform="rotate(60 24 24)"/><use href="#ray" transform="rotate(120 24 24)"/>
+          </g>
+          <g fill="currentColor"><circle cx="7" cy="24" r="1.5"/><circle cx="41" cy="24" r="1.5"/><circle cx="15.5" cy="9" r="1.5"/><circle cx="32.5" cy="39" r="1.5"/><circle cx="32.5" cy="9" r="1.5"/><circle cx="15.5" cy="39" r="1.5"/></g>
         </svg>
-        <div class="build-grid" id="build-grid" role="group" aria-label="Лови детали снеговика"></div>
+        Зимняя сказка
       </div>
-      <p id="build-status" class="extra-status" role="status">Нажми «Старт», когда будешь готов.</p>
-      <button id="build-start" type="button">Старт</button>
+      <div class="tools">
+        <button id="music" class="glass circle" aria-pressed="false" aria-label="Включить музыку" title="Включить музыку">
+          <svg><use href="#i-note"/></svg>
+        </button>
+        <div class="anchor">
+          <button id="snow" class="glass small" aria-controls="snow-menu" aria-expanded="false">
+            <svg><use href="#i-snow"/></svg>Снег<svg class="chevron"><use href="#i-down"/></svg>
+          </button>
+          <div class="popover" id="snow-menu" hidden>
+            <div class="level"><label for="density">Снегопад</label><output id="percent" for="density">55%</output></div>
+            <input id="density" type="range" min="0" max="100" value="55">
+            <div id="presets" class="switches">
+              <button data-value="18">Тихий</button><button data-value="55">Снег</button><button data-value="100">Метель</button>
+            </div>
+            <button id="freeze" class="glass small"><svg><use href="#i-pause"/></svg><span>Пауза</span></button>
+          </div>
+        </div>
+        <button id="expand" class="glass circle" aria-label="На весь экран" title="На весь экран"><svg><use href="#i-full"/></svg></button>
+      </div>
+    </header>
+
+    <section class="intro" aria-labelledby="heading">
+      <div class="year-line">
+        <span class="rule"></span><span id="year">2027</span><span class="rule"></span>
+      </div>
+      <h1 id="heading">До Нового года <em>осталось</em></h1>
+      <div class="clock" role="timer" aria-label="До полуночи по местному времени">
+        <div><b id="days">00</b><span>дней</span></div>
+        <i></i>
+        <div><b id="hours">00</b><span>часов</span></div>
+        <i></i>
+        <div><b id="minutes">00</b><span>минут</span></div>
+        <i></i>
+        <div><b id="seconds">00</b><span>секунд</span></div>
+      </div>
+      <div class="actions">
+        <button id="games" class="gold"><svg><use href="#i-pad"/></svg>Зимние игры</button>
+        <button id="wish" class="glass"><svg><use href="#i-wish"/></svg><span>Загадать желание</span></button>
+      </div>
     </section>
 
-    <section class="winter-panel" id="memory-panel" aria-labelledby="memory-title" hidden>
-      <div class="winter-head"><h3 id="memory-title">Найди пары</h3><span id="memory-moves" class="winter-chip">Ходы: 0</span></div>
-      <p>Открывай по две карточки и запоминай, где спрятаны одинаковые значки. Всего 6 пар.</p>
-      <div class="memory-grid" id="memory-grid" role="group" aria-label="Карточки игры на память"></div>
-      <p id="memory-status" class="extra-status" role="status">Найдено: 0 из 6.</p>
-      <button id="memory-reset" type="button">Перемешать</button>
-    </section>
+    <button id="wish-star" hidden aria-label="Прочитать желание" title="Моё желание">
+      <svg><use href="#i-diamond"/></svg>
+    </button>
+    <div class="bottom">
+      <button id="fire" class="glass small"><svg><use href="#i-fire"/></svg>Салют</button>
+      <div class="tree-tools">
+        <button id="model-open" class="glass small"><svg viewBox="0 0 24 24"><path d="M3 9C-4 18 26 18 21 9M6 3l-3 6h6M5 18l4-3-3-4"/><path d="M12 2l4 6h-2l3 4H7l3-4H8Z"/></svg>Ёлка 3D</button>
+        <div class="anchor">
+        <button id="garland" aria-expanded="false" aria-controls="modes" class="glass small">
+          <svg><use href="#i-string"/></svg>Гирлянда<svg class="chevron up"><use href="#i-down"/></svg>
+        </button>
+        <div class="popover" id="modes" hidden>
+          <div class="level">Огни на ёлке</div>
+          <button data-mode="1"><i></i>Тёплое мерцание</button>
+          <button data-mode="2"><i></i>Разноцветная волна</button>
+          <button data-mode="3"><i></i>Северное сияние</button>
+          <button data-mode="4"><i></i>Звездопад</button>
+          <button data-mode="0"><i></i>Выключить гирлянду</button>
+        </div>
+      </div>
+      </div>
+    </div>
+    <canvas id="sparks" aria-hidden="true"></canvas>
+    <div id="toast" role="status" hidden></div>
 
-    <section class="winter-panel" id="wish-panel" aria-labelledby="wish-title" hidden>
-      <div class="winter-head"><h3 id="wish-title">Загадай желание</h3></div>
-      <p>Запиши желание и отправь его в небо. Нажми на свою звезду, чтобы прочитать его снова.</p>
-      <p id="saved-wish" hidden></p>
-      <form id="wish-form">
-        <label for="wish-input">Твоё желание</label>
-        <input id="wish-input" type="text" maxlength="120" required placeholder="В новом году я хочу…" autocomplete="off">
-        <div class="wish-actions"><button type="submit">Отправить в небо</button><button type="button" id="wish-forget" hidden>Убрать звезду</button></div>
-      </form>
-      <p id="wish-status" class="extra-status" role="status">Желание не отправляется в интернет.</p>
-    </section>
-  </div>
-  </div>
-</section>
-<section class="game-section" aria-labelledby="game-title">
-  <div class="game-intro">
-    <div><p class="kicker">Новогодняя мини-игра</p><h2 id="game-title">Ночной полёт</h2></div>
-    <p id="game-help">Нажимай пробел или тапай по полю, чтобы взлетать. Пройди 10 рамок и коснись подарка у ёлки.</p>
-  </div>
-  <div class="game-frame">
-    <div class="game-bar"><span>Рамки</span><strong id="score">0 / 10</strong></div>
-    <canvas id="game" width="900" height="420" tabindex="0" aria-label="Игровое поле «Ночной полёт»" aria-describedby="game-help">Для игры нужен браузер с поддержкой Canvas.</canvas>
-    <div class="game-actions"><button type="button" id="fly">Начать игру</button><p id="game-status" aria-live="polite">Подарок ждёт у ёлки после десятой рамки.</p></div>
-  </div>
-  <section id="reward" class="reward" hidden aria-labelledby="reward-title">
-    <p class="kicker">Подарок получен • 10 из 10</p>
-    <h3 id="reward-title">С Новым годом!</h3>
-    <p>Пусть в новом году будет больше смелых идей, тёплых встреч и удачных попыток с первого раза.</p>
-    <p class="coupon">СНЕГ20 <span>−20% в магазине Деда Мороза</span></p>
-    <p class="fineprint">Шуточный промокод. В реальных магазинах не действует.</p>
+    <div id="midnight" hidden>
+      <button id="stop-show" class="glass circle" aria-label="Закрыть"><svg><use href="#i-cross"/></svg></button>
+      <div><div id="show-caption"></div><strong id="show-number"></strong></div>
+    </div>
+  </main>
+
+  <section id="studio" aria-label="Объёмная ёлка" hidden>
+    <canvas id="model" tabindex="0" aria-label="Крути ёлку мышью, пальцем или стрелками. Плюс и минус меняют масштаб."></canvas>
+    <button id="leave-tree" aria-label="Закрыть ёлку" class="glass circle"><svg><use href="#i-cross"/></svg></button>
+    <div id="studio-copy"><h2>Волшебная ёлка</h2><p>Крути ёлку и нажимай на шары,<br>чтобы менять их цвет</p></div>
+    <div class="tree-bar glass">
+      <button id="less" aria-label="Отдалить">−</button>
+      <button id="zoom" aria-label="Сбросить масштаб">100%</button>
+      <button id="more" aria-label="Приблизить">+</button>
+      <button id="spin" aria-pressed="true" aria-label="Автовращение"><svg><use href="#i-pause"/></svg></button>
+      <button id="tree-lights"><svg><use href="#i-string"/></svg>Огни</button>
+    </div>
+    <div id="studio-label" role="status" hidden></div>
   </section>
-</section>
-</main>
+  <dialog id="popup" aria-labelledby="dialog-title">
+    <button class="glass circle close" aria-label="Закрыть"><svg><use href="#i-cross"/></svg></button>
+    <div id="panel"></div>
+  </dialog>
+  <section id="flight" hidden aria-label="Ночной полёт">
+    <canvas id="sky" tabindex="0" aria-label="Нажимай на экран или пробел, чтобы взлетать"></canvas>
+    <div class="flight-head">
+      <button class="glass circle" id="exit-game" aria-label="Выйти из полёта"><svg><use href="#i-cross"/></svg></button>
+      <div class="glass progress"><svg><use href="#i-diamond"/></svg><span id="score">0 / 10</span></div>
+      <button class="glass circle" id="pause-game" aria-label="Пауза"><svg><use href="#i-pause"/></svg></button>
+    </div>
+    <div id="flight-hint" hidden></div>
+    <div id="flight-cover">
+      <div class="flight-message">
+        <div id="flight-kicker"></div>
+        <h2 id="flight-title"></h2>
+        <p id="flight-text"></p>
+        <button id="fly" class="gold"></button>
+        <button id="back-games" class="link">К другим играм</button>
+      </div>
+    </div>
+  </section>
 </body>
 </html>

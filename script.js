@@ -1,510 +1,359 @@
-"use strict";
-const byId = id => document.getElementById(id);
-const timerFields = ["days", "hours", "minutes", "seconds"].map(byId);
-
-function updateClock() {
-  const now = new Date();
-  const januaryFirst = now.getMonth() === 0 && now.getDate() === 1;
-  const year = now.getFullYear() + (januaryFirst ? 0 : 1);
-  const target = new Date(year, 0, 1);
-  const seconds = Math.max(0, Math.ceil((target - now) / 1000));
-  const parts = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24,
-    Math.floor(seconds / 60) % 60, seconds % 60];
-  timerFields.forEach((field, i) => { field.textContent = String(parts[i]).padStart(2, "0"); });
-  byId("heading").textContent = januaryFirst ? "С Новым " + year + " годом!" : "До Нового " + year + " года осталось";
-  byId("timer-note").textContent = januaryFirst ? "Новый год уже наступил." : "До полуночи по времени твоего устройства";
+'use strict';
+const $ = id => document.getElementById(id);
+const icon = (name,cls='ico') => '<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const portrait = matchMedia('(max-aspect-ratio: 11/10)');
+const clamp = (n,a,b) => Math.max(a,Math.min(n,b));
+const rand = (a,b) => a+(b-a)*Math.random();
+const memory = {};
+function read(key,fallback=''){
+  try {return localStorage.getItem('winter-'+key) ?? memory[key] ?? fallback}
+  catch {return memory[key] ?? fallback}
 }
-updateClock();
-setInterval(updateClock, 1000);
-
-// Снег движется сразу. Ползунок меняет плотность и скорость.
-const snow = byId("snow");
-const snowPause = byId("snow-pause");
-const snowIntensity = byId("snow-intensity");
-const flakes = [];
-for (let i = 0; i < 96; i++) {
-  const flake = document.createElement("i");
-  flake.className = "flake";
-  const values = {
-    x: (i * 43.17 % 100) + "%", sz: (2 + i % 4) + "px",
-    alpha: String(.29 + (i % 6) / 10),
-    delay: -(i * 1.73 % 17) + "s", drift: (i * 19 % 89 - 44) + "px"
-  };
-  Object.entries(values).forEach(([key, value]) => flake.style.setProperty("--" + key, value));
-  snow.append(flake);
-  flakes.push(flake);
+function save(key,value){
+  memory[key]=String(value);
+  try {localStorage.setItem('winter-'+key,value);return true} catch {return false}
 }
-function setSnowIntensity() {
-  const intensity = Number(snowIntensity.value);
-  const count = Math.round(flakes.length * intensity / 100);
-  flakes.forEach((flake, index) => {
-    flake.hidden = index >= count;
-    flake.style.setProperty("--time", ((8 + index % 12) / (.65 + intensity / 125)).toFixed(2) + "s");
-  });
-  const label = intensity + "%";
-  byId("snow-value").value = label;
-  snowIntensity.setAttribute("aria-valuetext", label);
+let toastTimer;
+function notify(text){
+  $('toast').textContent=text;
+  $('toast').hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$('toast').hidden=true,3200);
 }
-snowIntensity.addEventListener("input", setSnowIntensity);
-setSnowIntensity();
-snowPause.addEventListener("click", () => {
-  const paused = snow.classList.toggle("is-paused");
-  snowPause.setAttribute("aria-pressed", String(paused));
-  snowPause.textContent = paused ? "Продолжить" : "Пауза";
-});
-
-// Первый клик включает гирлянду, последующие меняют режим.
-const modes = ["выключена", "Тёплое мерцание", "Цветная волна", "Ледяное сияние"];
-let lights = 0;
-byId("lights").addEventListener("click", event => {
-  lights = (lights + 1) % modes.length;
-  document.body.dataset.lights = String(lights);
-  byId("light-mode").textContent = lights ? "Режим: " + modes[lights] : "Гирлянда выключена";
-  event.currentTarget.textContent = lights === 0 ? "Включить гирлянду" : lights === 3 ? "Выключить гирлянду" : "Сменить режим гирлянды";
-});
-
-// Ночной полёт: персонаж летит вперёд, нажатие даёт импульс вверх.
-const canvas = byId("game");
-const ctx = canvas.getContext("2d");
-const W = canvas.width, H = canvas.height;
-const X = 175, R = 12, floor = H - 31, gateWidth = 62;
-const speed = 186, gravity = 910, jumpVelocity = -318;
-const centers = [202, 169, 213, 239, 193, 157, 211, 235, 182, 214];
-let game, lastTime, frameId = 0;
-
-function resetGame() {
-  game = {
-    state: "ready", distance: 0, y: 207, vy: 0, score: 0,
-    gates: centers.map((center, i) => ({ x: 550 + i * 240, center, gap: i < 3 ? 190 : 176, cleared: false }))
-  };
-  game.goal = { x: game.gates[9].x + 296, y: 215 };
-  byId("score").textContent = "0 / 10";
-  byId("reward").hidden = true;
+function surface(canvas,w,h){
+  const res=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(w*res);
+  canvas.height=Math.round(h*res);
+  const c=canvas.getContext('2d');
+  c.setTransform(res,0,0,res,0,0);
+  return c;
 }
 
-function endGame(state, message) {
-  game.state = state;
-  byId("game-status").textContent = message;
-  byId("fly").textContent = state === "win" ? "Сыграть ещё раз" : "Попробовать ещё раз";
-  if (state === "win") byId("reward").hidden = false;
+// Таймер всегда сверяется с системными часами, даже после сна компьютера.
+const units=[
+  ['days','день','дня','дней'],['hours','час','часа','часов'],
+  ['minutes','минута','минуты','минут'],['seconds','секунда','секунды','секунд']
+];
+function ending(n){
+  if(n%100>=11 && n%100<=14) return 3;
+  return n%10===1?1:n%10>=2 && n%10<=4?2:3;
 }
-
-function advance(dt) {
-  if (game.state !== "running") return;
-  game.distance += speed * dt;
-  game.vy += gravity * dt;
-  game.y += game.vy * dt;
-  if (game.y - R <= 0 || game.y + R >= floor) {
-    endGame("lost", "Полёт прерван. Попробуй держаться ближе к середине рамки.");
-    return;
-  }
-  for (const gate of game.gates) {
-    const x = gate.x - game.distance;
-    if (x + gateWidth >= X - R && x <= X + R &&
-        (game.y - R < gate.center - gate.gap / 2 || game.y + R > gate.center + gate.gap / 2)) {
-      endGame("lost", "Задел рамку. Можно начать заново.");
-      return;
+let lastYear=new Date().getFullYear();
+function clock(now=new Date()){
+  const year=now.getFullYear();
+  if(year>lastYear && !document.body.classList.contains('night-off')) showMidnight(true);
+  lastYear=year;
+  const seconds=Math.max(0,Math.ceil((new Date(year+1,0,1)-now)/1000));
+  $('year').textContent=year+1;
+  const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+  units.forEach((unit,i)=>{
+    const el=$(unit[0]), n=values[i], text=String(n).padStart(2,'0');
+    if(el.textContent!==text || !el.dataset.ready){
+      el.textContent=text;
+      el.nextElementSibling.textContent=unit[ending(n)];
+      el.classList.toggle('triple',n>99);
+      el.dataset.ready=1;
     }
-    if (!gate.cleared && x + gateWidth < X - R) {
-      gate.cleared = true;
-      game.score++;
-      byId("score").textContent = game.score + " / 10";
-      if (game.score === 10) byId("game-status").textContent = "Все рамки пройдены! Лети в светящееся кольцо с подарком.";
-    }
-  }
-  const gx = game.goal.x - game.distance;
-  if (game.score === 10 && Math.hypot(X - gx, game.y - game.goal.y) <= 64) {
-    endGame("win", "Десять рамок пройдены. Подарок открыт под игровым полем!");
-  } else if (gx < X - 74) {
-    endGame("lost", "Подарок пролетел мимо. В финале держись на высоте светящегося кольца.");
-  }
-}
-
-function polygon(color, points) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.closePath();
-  ctx.fill();
-}
-function dot(x, y, radius, fill) {
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
-function pine(x, y, size, color) {
-  ctx.fillStyle = "#795c52";
-  ctx.fillRect(x - size * .055, y - size * .19, size * .11, size * .19);
-  polygon(color, [[x,y-size],[x-size*.23,y-size*.59],[x-size*.12,y-size*.59],
-    [x-size*.36,y-size*.1],[x+size*.36,y-size*.1],[x+size*.12,y-size*.59],[x+size*.23,y-size*.59]]);
-}
-function drawGate(x, upper, lower, index) {
-  ctx.fillStyle = "#1c4463";
-  ctx.fillRect(x, 0, gateWidth, upper);
-  ctx.fillRect(x, lower, gateWidth, floor - lower);
-  ctx.fillStyle = "#307393";
-  ctx.fillRect(x+6, 0, 6, upper);
-  ctx.fillRect(x+6, lower, 6, floor-lower);
-  ctx.fillStyle = "#bfeaff";
-  ctx.fillRect(x-4, upper-9, gateWidth+8, 9);
-  ctx.fillRect(x-4, lower, gateWidth+8, 9);
-  ctx.font = "700 20px system-ui";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f9e3a8";
-  ctx.fillText(String(index + 1), x + gateWidth / 2, upper - 21);
-}
-function draw() {
-  const gradient = ctx.createLinearGradient(0, 0, 0, H);
-  gradient.addColorStop(0, "#0b1536");
-  gradient.addColorStop(1, "#314b73");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 42; i++) dot((i * 117 + 29) % W, 12 + (i * 67 % 230), i % 7 ? 1 : 2, "#c7daffb0");
-  dot(755, 76, 33, "#ffe4b2");
-  const shift = (game.distance * .22) % 240;
-  for (let i = -1; i < 5; i++) {
-    const x = i * 240 - shift;
-    polygon("#25395d", [[x, floor],[x+115, 145],[x+240,floor]]);
-    polygon("#90abc9", [[x+115,145],[x+145,201],[x+118,187],[x+85,204]]);
-  }
-  for (let i = -1; i < 8; i++) {
-    const x = i * 145 - (game.distance * .45) % 145;
-    pine(x, floor + 12, 72 + Math.abs(i * 29 % 40), "#172f49");
-  }
-  ctx.fillStyle = "#bfdaed"; ctx.fillRect(0, floor, W, H - floor);
-  for (let i = 0; i < 14; i++) {
-    const x = ((i * 79 - game.distance) % W + W) % W;
-    dot(x, floor + 14 + i % 3, 2, "#8caaca");
-  }
-  game.gates.forEach((gate, index) => {
-    const x = gate.x - game.distance;
-    if (x > -gateWidth - 10 && x < W + 10) drawGate(x, gate.center - gate.gap / 2, gate.center + gate.gap / 2, index);
   });
-  const gx = game.goal.x - game.distance, gy = game.goal.y;
-  if (gx < W + 150 && gx > -150) {
-    pine(gx + 76, floor + 1, 237, "#296d60");
-    for (let i = 0; i < 7; i++) dot(gx + 76 + (i % 3 - 1) * (12 + i * 3), 205 + i * 21, 4, ["#ff8596","#ffe29b","#9edfff"][i%3]);
-    dot(gx, gy, 52, "#ffd88335");
-    ctx.strokeStyle = "#ffda8b"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(gx, gy, 52, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#d95174"; ctx.fillRect(gx-20, gy-15, 40, 35);
-    ctx.fillStyle = "#ffe09b"; ctx.fillRect(gx-3, gy-15, 6, 35); ctx.fillRect(gx-20, gy-6, 40, 5);
-    ctx.strokeStyle = "#ffe09b"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(gx-6, gy-19, 7, 4, .45, 0, Math.PI*2); ctx.ellipse(gx+6, gy-19, 7, 4, -.45, 0, Math.PI*2); ctx.stroke();
-  }
-  // Небольшая птица в шарфе. Игровая зона столкновения чуть меньше рисунка.
-  const y = game.y;
-  polygon("#f3f5ff", [[X-12,y],[X-27,y-6],[X-22,y+4],[X-8,y+7]]);
-  dot(X-3,y+1,13,"#fff4d8"); dot(X+8,y-5,10,"#fff7e6");
-  polygon("#f4ac52", [[X+16,y-7],[X+25,y-3],[X+16,y+1]]);
-  polygon("#e05076", [[X-10,y+6],[X+5,y+7],[X-5,y+13],[X-18,y+12]]);
-  dot(X+11,y-7,1.9,"#152042");
-  if (game.state !== "running") {
-    const title = game.state === "ready" ? "Готов к полёту?" : game.state === "win" ? "Подарок получен!" : "Ещё одна попытка?";
-    ctx.fillStyle = "#080e247b"; ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = "center";
-    ctx.font = "700 43px Georgia";
-    ctx.fillStyle = "#fff2cc"; ctx.fillText(title, W / 2, 183);
-    ctx.font = "22px system-ui";
-    ctx.fillStyle = "#e8efff";
-    ctx.fillText(game.state === "win" ? "Открытка ждёт под игровым полем" : "Нажми пробел или коснись поля", W / 2, 227);
-  }
 }
-function tick(time) {
-  const dt = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, .04);
-  lastTime = time;
-  advance(dt);
-  draw();
-  if (game.state === "running") frameId = requestAnimationFrame(tick);
-}
-function flap() {
-  if (game.state !== "running") {
-    resetGame();
-    game.state = "running";
-    byId("fly").textContent = "Взлететь";
-    byId("game-status").textContent = "Пройди между верхней и нижней частями рамки.";
-    lastTime = null;
-    cancelAnimationFrame(frameId);
-    frameId = requestAnimationFrame(tick);
-  }
-  game.vy = jumpVelocity;
-}
+clock();
+setInterval(()=>clock(),250);
 
-byId("fly").addEventListener("click", flap);
-canvas.addEventListener("pointerdown", event => { if (event.button !== 0) return; canvas.focus({preventScroll:true}); flap(); });
-document.addEventListener("keydown", event => {
-  if (event.code !== "Space" && event.code !== "ArrowUp") return;
-  if (event.target !== canvas && event.target !== byId("fly")) return;
-  event.preventDefault();
-  if (!event.repeat) flap();
+// Синтезатор музыкальной шкатулки. Звук появляется только после нажатия.
+let audio,master,musicOn=false,beat=0,nextBeat=0;
+function note(key,duration=.9,gain=.06,when=audio?.currentTime){
+  if(!audio||!musicOn||document.hidden)return;
+  const f=440*2**((key-69)/12);
+  for(const [ratio,amp,length] of [[1,1,duration],[2.008,.18,duration*.55],[3,.055,.22]]){
+    const osc=audio.createOscillator(), envelope=audio.createGain();
+    osc.frequency.value=f*ratio;
+    envelope.gain.setValueAtTime(.00001,when);
+    envelope.gain.exponentialRampToValueAtTime(gain*amp,when+.025);
+    envelope.gain.exponentialRampToValueAtTime(.00001,when+length);
+    osc.connect(envelope).connect(master);
+    osc.start(when);osc.stop(when+length+.05);
+  }
+}
+function chime(notes=[76,79,83]){
+  if(musicOn)notes.forEach((n,i)=>note(n,1.35,.052,audio.currentTime+i*.11));
+}
+const chords=[[48,55,64],[43,55,62],[45,52,60],[41,53,60],[50,57,65],[43,55,62],[40,52,60],[41,53,60]];
+const melody=[76,0,79,0,84,83,81,79,74,0,71,0,72,76,81,0,84,0,79,77,76,0,72,0,74,0,77,81,86,0,83,81,79,0,74,0,76,79,84,0,83,79,81,77,76,72,0,0];
+setInterval(()=>{
+  if(!musicOn || document.hidden || document.body.classList.contains('night-off'))return;
+  if(nextBeat<audio.currentTime)nextBeat=audio.currentTime+.03;
+  while(nextBeat<audio.currentTime+.17){
+    const k=beat%6;
+    if(k%2===0)note(chords[Math.floor(beat/6)][k/2],2.65,k===0?.077:.047,nextBeat);
+    if(melody[beat])note(melody[beat],1.9,.038,nextBeat);
+    beat=(beat+1)%melody.length;nextBeat+=.355;
+  }
+},70);
+$('music').onclick=async()=>{
+  try{
+    if(!audio){
+      audio=new (window.AudioContext||window.webkitAudioContext)();
+      master=audio.createGain();master.connect(audio.destination);
+    }
+    await audio.resume();
+    musicOn=!musicOn;
+    master.gain.setTargetAtTime(musicOn?.85:0,audio.currentTime,.025);
+    $('music').setAttribute('aria-pressed',String(musicOn));
+    $('music').title=musicOn?'Выключить музыку':'Включить музыку';
+    $('music').setAttribute('aria-label',$('music').title);
+    notify(musicOn?'Музыкальная шкатулка включена':'Музыка выключена');
+  }catch{notify('Браузер заблокировал звук')}
+};
+if(!document.fullscreenEnabled)$('expand').hidden=true;
+$('expand').onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{notify('Полный экран недоступен')}
+};
+document.addEventListener('fullscreenchange',()=>{
+  const full=!!document.fullscreenElement;
+  $('expand').innerHTML=icon(full?'small':'full');
+  $('expand').title=full?'Свернуть':'На весь экран';
+  $('expand').setAttribute('aria-label',$('expand').title);
 });
-resetGame();
-draw();
 
-// Зимняя площадка: открывается только один блок за раз.
-const winterButtons = ["build", "memory", "wish"];
-function winterPanel(name, toggle = true) {
-  const panel = byId(name + "-panel");
-  const open = !toggle || panel.hidden;
-  for (const id of winterButtons) {
-    const visible = id === name && open;
-    byId(id + "-panel").hidden = !visible;
-    byId("open-" + id).setAttribute("aria-expanded", String(visible));
+// Настройки фона
+const menus=[$('snow'),$('garland')];
+function hideMenus(except){
+  menus.forEach(b=>{
+    if(b!==except){b.setAttribute('aria-expanded','false');$(b.getAttribute('aria-controls')).hidden=true}
+  });
+}
+menus.forEach(b=>b.onclick=()=>{
+  const menu=$(b.getAttribute('aria-controls'));
+  hideMenus(b);menu.hidden=!menu.hidden;b.setAttribute('aria-expanded',!menu.hidden);
+});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.anchor'))hideMenus()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(!$('midnight').hidden)stopShow();
+    const active=menus.find(b=>b.getAttribute('aria-expanded')==='true');
+    if(active){hideMenus();active.focus()}
   }
-  byId("sky-star").setAttribute("aria-expanded", String(name === "wish" && open));
+});
+let density=Number(read('density',55)),frozen=reduced,mode=Number(read('mode',1));
+function snowSettings(value,persist=true){
+  density=clamp(Number(value),0,100);
+  if(persist)save('density',density);
+  $('density').value=density;
+  $('percent').textContent=density+'%';
+  document.querySelectorAll('[data-value]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.value)===density));
+  $('freeze').innerHTML=icon(frozen?'play':'pause')+(frozen?'Продолжить':'Пауза');
 }
-for (const name of winterButtons) {
-  byId("open-" + name).addEventListener("click", () => winterPanel(name));
+$('density').oninput=e=>{frozen=false;snowSettings(e.target.value)};
+$('freeze').onclick=()=>{frozen=!frozen;snowSettings(density||55)};
+document.querySelectorAll('[data-value]').forEach(b=>b.onclick=()=>{frozen=false;snowSettings(b.dataset.value)});
+snowSettings(density,false);
+function changeLights(n){
+  mode=n;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.mode)===n));
+  $('garland').title=n?'Изменить режим гирлянды':'Включить гирлянду';
 }
-function winterStore(key, value) {
-  try {
-    if (value === undefined) return localStorage.getItem("night-flight." + key);
-    if (value === null) localStorage.removeItem("night-flight." + key);
-    else localStorage.setItem("night-flight." + key, value);
+changeLights(mode);
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  changeLights(Number(b.dataset.mode));save('mode',mode);chime([79,84]);hideMenus();
+});
+const skyStars=[[5,31,16],[11,22,10],[44,19,21],[49,37,12],[39,8,7],[20,12,10],[8,58,8],[54,23,19],[61,12,8],[35,66,8],[94,21,12],[4,72,22],[54,45,11],[48,58,16],[17,49,6]];
+function starMap(){
+  const coords=portrait.matches?[[7,21,12],[89,13,16],[87,29,9],[10,34,8],[16,57,18],[45,61,13],[89,50,20],[31,53,8]]:skyStars;
+  document.querySelector('.stars').innerHTML=coords.map(([x,y,d],i)=>'<i style="left:'+x+'%;top:'+y+'%;width:'+d+'px;height:'+d+'px;animation-delay:-'+i*.47+'s"></i>').join('');
+}
+
+// Каждый ряд лампочек проходит по своей ветке, координаты заданы на иллюстрации.
+const strands=[
+ [1040,182,1096,233,1160,192,9],
+ [993,258,1088,306,1207,242,14],
+ [950,350,1126,400,1270,312,21],
+ [889,446,1090,522,1328,396,28],
+ [853,540,1126,619,1375,502,31],
+ [940,619,1045,654,1155,580,13]
+];
+const phoneStrands=[
+ [319,774,362,807,408,772,7],[287,833,377,860,438,804,11],
+ [258,897,362,940,470,868,15],[234,973,374,1039,505,939,20]
+];
+let W,H,wx,fx,lx,lw,lh,bulbs=[],flakes=[],particles=[];
+function resizeScene(){
+  W=$('scene').clientWidth;H=$('scene').clientHeight;
+  wx=surface($('weather'),W,H);fx=surface($('sparks'),W,H);
+  lw=$('art').clientWidth;lh=$('art').clientHeight;
+  lx=surface($('lights'),lw,lh);
+  const small=portrait.matches, u=lw/(small?540:1450),v=lh/(small?1170:816);
+  bulbs=[];
+  (small?phoneStrands:strands).forEach(([x,y,cx,cy,ex,ey,n],r)=>{
+    for(let i=0;i<=n;i++){
+      const t=i/n,s=1-t;
+      bulbs.push({x:(s*s*x+2*s*t*cx+t*t*ex)*u,y:(s*s*y+2*s*t*cy+t*t*ey+Math.sin(i*1.6)*3)*v,r,idx:i,size:(2.2+Math.cos(i*25.23+r)*.65)*Math.sqrt(u*v)});
+    }
+  });
+  flakes=Array.from({length:Math.round(clamp(W*H/2600,170,620))},()=>{
+    const depth=Math.random()**1.8;
+    return {x:Math.random()*W,y:Math.random()*H,d:depth,r:.48+depth*1.75,phase:rand(0,7),speed:rand(.8,1.3)};
+  });
+  starMap();
+}
+const glowCache={};
+function glow(color){
+  if(glowCache[color])return glowCache[color];
+  const art=document.createElement('canvas');art.width=art.height=96;
+  const c=art.getContext('2d'),g=c.createRadialGradient(48,48,0,48,48,48);
+  for(const [pos,alpha] of [[0,'ff'],[.11,'ec'],[.21,'a8'],[.45,'48'],[1,'00']])g.addColorStop(pos,color+alpha);
+  c.fillStyle=g;c.fillRect(0,0,96,96);glowCache[color]=art;return art;
+}
+const colors=[[],['#ffb224','#ffc23a','#ffce54'],['#ff3355','#ffbd32','#3fffb6','#4bdfff','#d377ff'],['#53e1ff','#5bffdc','#bb85ff'],['#ffdc83','#fff0ba','#fffedf']];
+function lightsFrame(time){
+  lx.clearRect(0,0,lw,lh);
+  if(!mode)return;
+  const palette=colors[mode], t=reduced?1:time;
+  lx.globalCompositeOperation='lighter';
+  bulbs.forEach(({x,y,r,idx,size},i)=>{
+    const col=palette[(i+Math.floor(t*(mode===2?2.2:mode===3?.9:0)))%palette.length];
+    const phase=mode===4?Math.sin(t*5-i*.36):Math.sin(t*(mode===1?1.9:3.2)+i*1.73+r);
+    const strength=mode===4?.12+Math.max(0,phase)**4:.74+.26*phase;
+    const radius=size*(mode===1?8:9.5);
+    lx.globalAlpha=strength;
+    lx.drawImage(glow(col),x-radius,y-radius,2*radius,2*radius);
+    lx.fillStyle='#ffefd5';lx.beginPath();lx.arc(x,y,size,0,Math.PI*2);lx.fill();
+  });
+  lx.globalAlpha=1;
+}
+function snowFrame(t,dt){
+  wx.clearRect(0,0,W,H);
+  wx.fillStyle='#fff';
+  for(let i=0;i<flakes.length*density/100;i++){
+    const f=flakes[i];
+    if(!frozen){
+      f.y+=dt*(18+66*f.d)*f.speed*(.6+density*.008);
+      f.x+=dt*(Math.sin(t*.78+f.phase)*15+Math.max(0,density-52)*1.5+5)*f.speed;
+      if(f.y>H+5){f.y=-4;f.x=rand(0,W)}
+      if(f.x>W+6)f.x=-5;
+      if(f.x< -6)f.x=W+5;
+    }
+    wx.globalAlpha=.22+f.d*.62;
+    wx.beginPath();wx.arc(f.x,f.y,f.r,0,Math.PI*2);wx.fill();
+  }
+}
+function burst(x,y,n=66){
+  const color=['#ffd677','#83e7ff','#f998bc','#8bffe3','#c7acff'][Math.floor(Math.random()*5)];
+  const count=reduced?12:n, speed=clamp(W*.17,92,245);
+  for(let i=0;i<count;i++){
+    const angle=Math.PI*2*i/count,v=rand(.34,1)*speed*(reduced?.34:1);
+    particles.push({x,y,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v,life:rand(.78,1.6),age:0,color:i%4?color:'#fff5ca'});
+  }
+  if(particles.length>900)particles.splice(0,particles.length-900);
+}
+function fireworks(){
+  for(let i=0;i<(reduced?2:7);i++)setTimeout(()=>{
+    burst(W*rand(.12,.87),H*rand(.12,.59),88);if(i%2===0)note(72+i,1.4,.032);
+  },i*290);
+}
+$('fire').onclick=fireworks;
+$('scene').addEventListener('click',e=>{
+  if(e.target===$('scene')||e.target===$('midnight')){
+    const box=$('scene').getBoundingClientRect();burst(e.clientX-box.left,e.clientY-box.top);note(77,1.2);
+  }
+});
+function fireFrame(dt){
+  fx.clearRect(0,0,W,H);
+  fx.globalCompositeOperation='lighter';
+  particles=particles.filter(p=>{
+    p.age+=dt;if(p.age>p.life)return false;
+    const x=p.x,y=p.y;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.vx*=Math.exp(-1.45*dt);p.vy=p.vy*Math.exp(-1.45*dt)+92*dt;
+    fx.globalAlpha=Math.min(1,(1-p.age/p.life)*1.55);
+    fx.strokeStyle=p.color;fx.lineCap='round';fx.lineWidth=1.8;
+    fx.beginPath();fx.moveTo(x-p.vx*.028,y-p.vy*.028);fx.lineTo(p.x,p.y);fx.stroke();
+    fx.drawImage(glow(p.color),p.x-5,p.y-5,10,10);
     return true;
-  } catch {
-    return value === undefined ? null : false;
-  }
-}
-
-// Снеговик: шесть деталей в случайных ячейках, 20 секунд на попытку.
-const buildIcons = ["⚪", "⚪", "⚪", "🥕", "🧣", "🎩"];
-const buildNames = ["Нижний снежный ком", "Средний снежный ком", "Голова", "Морковка и пуговицы", "Шарф", "Шляпа"];
-const buildParts = [...byId("snowman-art").querySelectorAll("[data-piece]")];
-const buildCells = [];
-let buildTarget = -1, buildCount = 0, buildStartTime = 0, buildInterval = 0, buildRunning = false;
-let buildBest = Number(winterStore("snowman-best")) || Infinity;
-const buildSeconds = value => (value / 1000).toFixed(1).replace(".", ",") + " с";
-for (let index = 0; index < 6; index++) {
-  const cell = document.createElement("button");
-  cell.type = "button";
-  cell.addEventListener("click", () => collectSnowman(index));
-  byId("build-grid").append(cell);
-  buildCells.push(cell);
-}
-function drawBuild() {
-  buildParts.forEach((part, index) => {
-    part.setAttribute("visibility", index < buildCount ? "visible" : "hidden");
-  });
-  buildCells.forEach((cell, index) => {
-    const target = buildRunning && index === buildTarget;
-    cell.classList.toggle("is-target", target);
-    cell.disabled = !buildRunning;
-    cell.textContent = target ? buildIcons[buildCount] : "·";
-    cell.setAttribute("aria-label", target ? buildNames[buildCount] : "Свободная ячейка " + (index + 1));
   });
 }
-function nextBuildTarget() {
-  buildTarget = buildTarget < 0 ? Math.floor(Math.random() * 6) :
-    (buildTarget + 1 + Math.floor(Math.random() * 5)) % 6;
+resizeScene();
+new ResizeObserver(resizeScene).observe($('scene'));
+portrait.addEventListener('change',resizeScene);
+let previous=0,lastLights=0;
+function drawScene(ms){
+  requestAnimationFrame(drawScene);
+  if(document.body.classList.contains('night-off')||!$('studio').hidden||!$('flight').hidden||ms-previous<15)return;
+  const dt=Math.min(.05,(ms-previous)/1000);previous=ms;
+  snowFrame(ms/1000,dt);
+  if(ms-lastLights>45){lightsFrame(ms/1000);lastLights=ms}
+  fireFrame(dt);
 }
-function stopBuild(success, elapsed) {
-  clearInterval(buildInterval);
-  buildRunning = false;
-  buildTarget = -1;
-  drawBuild();
-  if (success) {
-    const newBest = elapsed < buildBest;
-    if (newBest) {
-      buildBest = elapsed;
-      winterStore("snowman-best", String(buildBest));
-    }
-    byId("build-status").textContent = "Снеговик готов за " + buildSeconds(elapsed) + "! " +
-      (newBest ? "Новый рекорд." : "Рекорд: " + buildSeconds(buildBest) + ".");
-  } else {
-    byId("build-time").textContent = "0,0 с";
-    byId("build-status").textContent = "Время вышло. Деталей: " + buildCount + " из 6.";
-  }
-  byId("build-start").textContent = "Ещё раз";
-}
-function collectSnowman(index) {
-  if (!buildRunning) return;
-  const elapsed = performance.now() - buildStartTime;
-  if (elapsed >= 20000) return stopBuild(false, elapsed);
-  if (index !== buildTarget) return;
-  buildCount++;
-  if (buildCount === 6) return stopBuild(true, elapsed);
-  nextBuildTarget();
-  drawBuild();
-  byId("build-status").textContent = "Собрано: " + buildCount + " из 6.";
-}
-function drawBuildClock() {
-  const left = Math.max(0, 20000 - (performance.now() - buildStartTime));
-  byId("build-time").textContent = buildSeconds(left);
-  if (left === 0) stopBuild(false, 20000);
-}
-byId("build-start").addEventListener("click", () => {
-  clearInterval(buildInterval);
-  buildStartTime = performance.now();
-  buildRunning = true;
-  buildCount = 0;
-  nextBuildTarget();
-  drawBuild();
-  drawBuildClock();
-  byId("build-start").textContent = "Начать заново";
-  byId("build-status").textContent = "Лови первую деталь!";
-  buildInterval = setInterval(drawBuildClock, 80);
-});
-if (Number.isFinite(buildBest)) byId("build-status").textContent = "Твой рекорд: " + buildSeconds(buildBest) + ".";
-drawBuild();
+requestAnimationFrame(drawScene);
 
-// Игра на память: шесть пар, закрываем несовпадения после паузы.
-const memoryIcons = [["🎁","Подарок"], ["🧤","Варежка"], ["🔔","Колокольчик"],
-  ["🍊","Мандарин"], ["❄️","Снежинка"], ["🦌","Олень"]];
-let memoryFirst, memoryLocked, memoryPairs, memoryTurns, memoryTimeout;
-function newMemory() {
-  clearTimeout(memoryTimeout);
-  memoryFirst = null;
-  memoryLocked = false;
-  memoryPairs = memoryTurns = 0;
-  byId("memory-moves").textContent = "Ходы: 0";
-  byId("memory-status").textContent = "Найдено: 0 из 6.";
-  const deck = [...memoryIcons, ...memoryIcons];
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
-  const grid = byId("memory-grid");
-  grid.replaceChildren();
-  deck.forEach(([icon, label], index) => {
-    const card = document.createElement("button");
-    const closedLabel = "Карточка " + (index + 1) + ", закрыта";
-    card.type = "button";
-    function reveal(open) {
-      card.classList.toggle("is-open", open);
-      card.textContent = open ? icon : "✦";
-      card.setAttribute("aria-label", open ? label + ", карточка " + (index + 1) : closedLabel);
-    }
-    reveal(false);
-    card.addEventListener("click", () => {
-      if (memoryLocked || card.classList.contains("is-open") || card.classList.contains("is-match")) return;
-      reveal(true);
-      if (!memoryFirst) {
-        memoryFirst = {card, label, reveal};
-        return;
-      }
-      const first = memoryFirst;
-      memoryFirst = null;
-      memoryTurns++;
-      byId("memory-moves").textContent = "Ходы: " + memoryTurns;
-      if (first.label === label) {
-        for (const matched of [first.card, card]) {
-          matched.classList.add("is-match");
-          matched.setAttribute("aria-disabled", "true");
-          matched.setAttribute("aria-label", matched.getAttribute("aria-label") + ", пара найдена");
-        }
-        memoryPairs++;
-        byId("memory-status").textContent = memoryPairs === 6 ?
-          "Все пары найдены! Твой результат: " + memoryTurns + " ходов." :
-          "Найдено: " + memoryPairs + " из 6.";
-      } else {
-        memoryLocked = true;
-        memoryTimeout = setTimeout(() => {
-          first.reveal(false);
-          reveal(false);
-          memoryLocked = false;
-        }, 650);
-      }
-    });
-    grid.append(card);
-  });
+// В полночь запускается тот же салют, что и при нажатии на звезду.
+let showTimer;
+function stopShow(){
+  clearInterval(showTimer);$('midnight').hidden=true;$('scene').classList.remove('showing');
+  $('tree-star').focus({preventScroll:true});
 }
-newMemory();
-byId("memory-reset").addEventListener("click", newMemory);
+function showMidnight(real=false){
+  if(!$('studio').hidden)$('leave-tree').click();
+  if(!$('flight').hidden)$('exit-game').click();
+  if($('popup').open)$('popup').close();
+  hideMenus();clearInterval(showTimer);
+  $('midnight').hidden=false;$('midnight').classList.remove('end');
+  $('scene').classList.add('showing');$('stop-show').focus({preventScroll:true});
+  let n=real?0:5;
+  function step(){
+    if(n>0){
+      $('show-caption').textContent='Репетиция полуночи';
+      $('show-number').textContent=n;note(72,.72);
+    }else if(n===0){
+      $('midnight').classList.add('end');
+      $('show-caption').textContent=new Date().getFullYear()+(real?0:1);
+      $('show-number').textContent='С Новым годом!';
+      chime([60,64,67,72,76,79,84]);fireworks();
+    }else if(n===-3)fireworks();
+    else if(n===-7)stopShow();
+    n--;
+  }
+  step();showTimer=setInterval(step,1000);
+}
+$('tree-star').onclick=()=>showMidnight();
 
-// Цветные вспышки в том месте, куда нажали.
-const winterHero = document.querySelector(".hero");
-const fireworksLayer = byId("fireworks");
-let lastFire = -Infinity, fireModeTimeout, fireLaunchTimers = [];
-function fireBurst(x, y, throttle = false) {
-  if (throttle && performance.now() - lastFire < 160) return;
-  lastFire = performance.now();
-  const colors = ["#ffd390", "#ff8fc8", "#a9c7ff", "#94f4d0", "#d9b8ff"];
-  const burst = document.createElement("span");
-  burst.className = "fire-burst";
-  burst.style.left = x + "px";
-  burst.style.top = y + "px";
-  const tint = Math.floor(Math.random() * colors.length);
-  for (let i = 0; i < 24; i++) {
-    const spark = document.createElement("i");
-    spark.className = "fire-spark";
-    const angle = i * Math.PI / 12;
-    const distance = 25 + Math.random() * 80;
-    spark.style.setProperty("--dx", Math.cos(angle) * distance + "px");
-    spark.style.setProperty("--dy", Math.sin(angle) * distance + "px");
-    spark.style.setProperty("--color", colors[(tint + (i % 3 === 0 ? 1 : 0)) % colors.length]);
-    burst.append(spark);
-  }
-  fireworksLayer.append(burst);
-  setTimeout(() => burst.remove(), 950);
+// Окна и личное желание
+let onLeave=()=>{};
+function panel(page,content,cleanup=()=>{}){
+  onLeave();onLeave=cleanup;hideMenus();
+  $('popup').dataset.page=page;$('panel').innerHTML=content;
+  if(!$('popup').open)$('popup').showModal();
+  $('popup').scrollTop=0;
+  $('popup').querySelector('.close').focus({preventScroll:true});
 }
-byId("launch-fireworks").addEventListener("click", () => {
-  winterHero.classList.add("fireworks-active");
-  byId("fire-hint").hidden = false;
-  clearTimeout(fireModeTimeout);
-  fireModeTimeout = setTimeout(() => {
-    winterHero.classList.remove("fireworks-active");
-    byId("fire-hint").hidden = true;
-  }, 20000);
-  fireLaunchTimers.forEach(clearTimeout);
-  const w = winterHero.clientWidth;
-  const button = byId("launch-fireworks").getBoundingClientRect();
-  const hero = winterHero.getBoundingClientRect();
-  const viewportY = button.top > 180 ? button.top - 124 : button.bottom + 58;
-  const visibleY = Math.max(35, Math.min(winterHero.clientHeight - 55, viewportY - hero.top));
-  fireBurst(w * .25, visibleY);
-  fireLaunchTimers = [[.73, 220], [.49, 420]].map(([x, delay]) =>
-    setTimeout(() => fireBurst(w * x, visibleY + 36), delay));
-});
-winterHero.addEventListener("click", event => {
-  if (!winterHero.classList.contains("fireworks-active") ||
-      event.target.closest("button, input, label, .winter-panel, .snow-settings") || event.detail === 0) return;
-  const bounds = winterHero.getBoundingClientRect();
-  fireBurst(event.clientX - bounds.left, event.clientY - bounds.top, true);
-});
-
-// Желание остаётся в этом браузере; рендерится как текст, не HTML.
-let winterWish = winterStore("wish") || "";
-const skyStar = byId("sky-star");
-function drawWish() {
-  skyStar.hidden = !winterWish;
-  byId("wish-forget").hidden = !winterWish;
-  byId("saved-wish").hidden = !winterWish;
-  byId("saved-wish").textContent = winterWish;
+$('popup').querySelector('.close').onclick=()=>$('popup').close();
+$('popup').addEventListener('close',()=>{onLeave();onLeave=()=>{}});
+$('popup').onclick=e=>{
+  if(e.target===$('popup'))$('popup').close();
+};
+const title=text=>'<h2 id="dialog-title">'+text+'</h2>';
+function wishState(){
+  $('wish-star').hidden=!read('wish');
+  $('wish').querySelector('span').textContent=read('wish')?'Моё желание':'Загадать желание';
 }
-drawWish();
-byId("wish-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const input = byId("wish-input");
-  const typed = input.value.trim();
-  if (!typed) {
-    byId("wish-status").textContent = "Сначала напиши желание.";
-    input.focus();
-    return;
-  }
-  winterWish = typed;
-  const saved = winterStore("wish", typed);
-  drawWish();
-  input.value = "";
-  byId("wish-status").textContent = saved ? "Звезда появилась вверху, рядом с таймером. Желание сохранено в этом браузере." :
-    "Звезда появилась в небе. Браузер не разрешил сохранять желание после закрытия.";
-  skyStar.classList.remove("star-arrive");
-  void skyStar.offsetWidth;
-  skyStar.classList.add("star-arrive");
-  const rect = skyStar.getBoundingClientRect();
-  const heroRect = winterHero.getBoundingClientRect();
-  fireBurst(rect.left + rect.width / 2 - heroRect.left, rect.top + rect.height / 2 - heroRect.top);
-});
-skyStar.addEventListener("click", () => {
-  winterPanel("wish", false);
-  byId("wish-title").setAttribute("tabindex", "-1");
-  byId("wish-title").focus();
-});
-byId("wish-forget").addEventListener("click", () => {
-  winterWish = "";
-  const removed = winterStore("wish", null);
-  drawWish();
-  byId("wish-status").textContent = removed ? "Звезда убрана." : "Звезда скрыта на этой странице.";
-  byId("wish-input").focus();
-});
+function wishPanel(){
+  const saved=read('wish');
+  panel('wish',icon('wish','ico symbol')+title(saved?'Моё желание':'Загадай желание')+
+    '<p>Запиши, о чём мечтаешь. В небе загорится твоя звезда.</p>'+
+    '<form id="form"><textarea required id="letter" maxlength="160" placeholder="В новом году я хочу…" aria-label="Твоё желание"></textarea>'+
+    '<p class="fine">Желание останется только в этом браузере.</p>'+
+    '<button class="gold" type="submit">'+(saved?'Сохранить желание':'Отправить в небо')+'</button></form>'+
+    (saved?'<button class="link" id="remove">Убрать звезду</button>':''));
+  $('letter').value=saved;
+  $('form').onsubmit=e=>{
+    e.preventDefault();const value=$('letter').value.trim();
+    if(!value){$('letter').value='';$('letter').reportValidity();return}
+    const ok=save('wish',value);wishState();$('popup').close();
+    const pos=$('wish-star').getBoundingClientRect();
+    burst(pos.x+24,pos.y+24,48);chime();
+    notify(ok?'Твоя звезда зажглась! Нажми на неё, чтобы прочитать желание.':'Звезда останется до закрытия страницы');
+  };
+  if(saved)$('remove').onclick=()=>{save('wish','');wishState();$('popup').close();notify('Желание удалено')};
+}
+wishState();$('wish').onclick=wishPanel;$('wish-star').onclick=wishPanel;
